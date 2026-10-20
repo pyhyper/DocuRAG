@@ -8,7 +8,7 @@ from app.rag.pipeline import ingest_document, ingest_raw_text, query_pipeline
 from app.rag.vector_store import reset_db, delete_document, list_documents
 from app.rules.manager import get_business_rules, save_business_rules
 from app.llm.generator import reset_llm, get_backend
-from app.llm.settings import save_model_settings, normalize_model_path, DEFAULT_MODEL_PATH, DEFAULT_MODEL_TYPE
+from app.llm.settings import save_model_settings, normalize_model_path, detect_model_type, DEFAULT_MODEL_PATH, DEFAULT_MODEL_TYPE
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,44 @@ def browse_model_files(request: Request, path: str | None = None, offset: int = 
         raise HTTPException(status_code=403, detail="Cannot read this folder. Check folder permissions.") from exc
 
 
+@router.post("/settings/model/open-finder")
+def open_finder_endpoint(request: Request, payload: dict = Body(default={})):
+    try:
+        local = request.client is not None and ipaddress.ip_address(request.client.host).is_loopback
+    except ValueError:
+        local = False
+    if not local:
+        raise HTTPException(status_code=403, detail="The file manager can only be opened from the TDnook host.")
+
+    from app.llm.browser import open_in_explorer
+    try:
+        target_path = payload.get("path")
+        opened = open_in_explorer(target_path)
+        return {"status": "success", "opened_path": opened}
+    except Exception as exc:
+        logger.error("Failed to open Finder: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Could not open Finder: {str(exc)}") from exc
+
+
+@router.post("/settings/model/pick-native")
+def pick_native_endpoint(request: Request, payload: dict = Body(default={})):
+    try:
+        local = request.client is not None and ipaddress.ip_address(request.client.host).is_loopback
+    except ValueError:
+        local = False
+    if not local:
+        raise HTTPException(status_code=403, detail="The native picker is available on the TDnook host only.")
+
+    from app.llm.browser import pick_native_model
+    mode = payload.get("mode", "any")
+    try:
+        picked = pick_native_model(mode)
+        return {"status": "success", "path": picked}
+    except Exception as exc:
+        logger.error("Native model picker failed: %s", exc)
+        raise HTTPException(status_code=500, detail=f"Native picker failed: {str(exc)}") from exc
+
+
 @router.get("/settings/model")
 def get_model_settings():
     """
@@ -55,15 +93,18 @@ def get_model_settings():
     target_backend = "Unknown"
     if exists:
         if is_dir:
-            target_backend = "mlx_lm (Apple Silicon Metal)"
+            target_backend = "mlx_lm / transformers"
         elif path.endswith(".gguf") or "gguf" in path.lower():
             target_backend = "llama_cpp (GGUF Binary)"
+        elif path.endswith((".safetensors", ".bin", ".pt")):
+            target_backend = "transformers (PyTorch & Safetensors)"
         else:
             target_backend = "ctransformers / generic"
             
     return {
         "local_model_path": path,
         "local_model_type": model_type,
+        "detected_model_type": detect_model_type(path) if exists else None,
         "exists": exists,
         "is_directory": is_dir,
         "backend": get_backend() or target_backend,
@@ -71,6 +112,14 @@ def get_model_settings():
         "model_n_ctx": int(os.getenv("MODEL_N_CTX", 8192)),
         "model_temperature": float(os.getenv("MODEL_TEMPERATURE", 0.3))
     }
+
+@router.post("/settings/model/detect-type")
+def detect_type_endpoint(payload: dict = Body(default={})):
+    """
+    Auto-detect model architecture from a given file/folder path.
+    """
+    target_path = payload.get("path", "")
+    return {"model_type": detect_model_type(target_path)}
 
 @router.post("/settings/model")
 def update_model_settings(payload: dict = Body(...)):
@@ -256,20 +305,24 @@ async def query_documents(request: QueryRequest):
     Endpoint to query documents with support for:
     1. Active user attached document
     2. Cross-referencing with system knowledge vector DB
+    3. Dual-engine selection: Native vs LangGraph Agentic workflow
     """
     try:
         result = query_pipeline(
             request.question,
             filename=request.filename,
             user_document_text=request.user_document_text,
-            user_document_name=request.user_document_name
+            user_document_name=request.user_document_name,
+            rag_mode=request.rag_mode
         )
         
-        sources = [Source(**s) for s in result["sources"]]
+        sources = [Source(**s) for s in result.get("sources", [])]
         
         return QueryResponse(
             answer=result["answer"],
-            sources=sources
+            sources=sources,
+            steps=result.get("steps", []),
+            rag_mode=result.get("rag_mode", "native")
         )
     except Exception as e:
         logger.error(f"Error querying documents: {e}")

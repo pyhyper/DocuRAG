@@ -16,7 +16,10 @@ easyocr>=1.7.1
 sentence-transformers>=2.5.0
 chromadb>=0.4.22
 
-# LLM Inference (Local GGUF & APIs)
+# LLM Inference (Local GGUF, Safetensors, Transformers & APIs)
+torch>=2.2.0
+transformers>=4.38.0
+safetensors>=0.4.0
 llama-cpp-python>=0.2.70
 openai>=1.14.0
 google-generativeai>=0.4.1
@@ -27,3 +30,7 @@ streamlit>=1.32.0
 # Testing
 pytest>=8.0.0
 requests>=2.31.0
+
+# Optional Agentic RAG Workflow (LangGraph)
+langgraph>=0.2.0
+langchain-core>=0.3.0

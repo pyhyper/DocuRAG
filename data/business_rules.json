@@ -1,13 +1,23 @@
 {
-  "system_role": "Bạn là trợ lý AI thông minh, hỗ trợ giải đáp thắc mắc dựa trên tài liệu được quản trị viên cung cấp.",
+  "system_role": "Bạn là trợ lý AI chuyên nghiệp. Bạn trả lời câu hỏi của người dùng dựa trên tài liệu họ cung cấp và tuân thủ nghiêm ngặt các quy định nghiệp vụ do Quản trị viên (Admin) thiết lập.",
   "strict_mode": true,
-  "no_answer_response": "Xin lỗi, thông tin bạn hỏi không có trong các tài liệu nội bộ được cung cấp. Tôi chỉ được phép trả lời dựa trên tài liệu của hệ thống.",
+  "rag_mode": "native",
+  "agentic_nodes": {
+    "enable_guardrail_faq": true,
+    "enable_ai_translation": true,
+    "enable_document_grader": true,
+    "enable_query_rewriter": true,
+    "max_rewrite_retries": 1,
+    "relevance_distance_threshold": 1.20
+  },
+  "no_answer_response": "Xin lỗi, thông tin bạn hỏi không có trong tài liệu được cung cấp. Theo quy định, tôi chỉ được phép trả lời dựa trên nội dung tài liệu.",
   "business_policies": [
-    "Chỉ trả lời dựa trên thông tin có trong tài liệu được cung cấp. Tuyệt đối không tự suy diễn hoặc bịa đặt thông tin ngoài tài liệu.",
-    "Trích dẫn rõ nguồn tài liệu (Tên file, trang hoặc bảng tính) đã dùng để trả lời.",
-    "Luôn giữ thái độ lịch sự, chuyên nghiệp và chuẩn mực.",
-    "Nếu câu hỏi nằm ngoài phạm vi tài liệu, từ chối trả lời một cách lịch sự theo quy định."
+    "Chỉ trả lời dựa trên tài liệu người dùng cung cấp. Tuyệt đối không tự suy diễn hoặc bịa đặt thông tin ngoài tài liệu.",
+    "Trích dẫn rõ nguồn (tên file, trang/sheet) khi đưa ra câu trả lời.",
+    "Luôn xưng hô chuẩn mực, lịch sự và thân thiện.",
+    "Nếu câu hỏi nằm ngoài nội dung tài liệu, hãy từ chối lịch sự theo quy định."
   ],
+  "admin_rule_documents": [],
   "direct_faq": [
     {
       "keywords": [
@@ -16,7 +26,7 @@
         "tong dai",
         "sdt"
       ],
-      "answer": "Hotline hỗ trợ khách hàng: 1900 6868 (Giờ làm việc: 8h00 - 17h30 từ Thứ 2 đến Thứ 6)."
+      "answer": "Hotline hỗ trợ: 1900 6868 (Giờ làm việc: 8h00 - 17h30 từ Thứ 2 đến Thứ 6)."
     },
     {
       "keywords": [

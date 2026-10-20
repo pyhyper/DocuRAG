@@ -53,6 +53,19 @@ class ModelSettingsTests(unittest.TestCase):
             result = save_model_settings('~/model', 'qwen', self.env)
         self.assertEqual(result['LOCAL_MODEL_PATH'], str(self.root))
 
+    def test_detect_model_type(self):
+        from app.llm.settings import detect_model_type
+        self.assertEqual(detect_model_type("/models/Qwen2.5-7B.gguf"), "qwen")
+        self.assertEqual(detect_model_type("/models/gemma-2-9b.gguf"), "gemma")
+        self.assertEqual(detect_model_type("/models/Meta-Llama-3.1-8B.gguf"), "llama")
+        self.assertEqual(detect_model_type("/models/Mistral-7B-Instruct.gguf"), "mistral")
+
+    def test_save_model_settings_auto_type(self):
+        qwen_model = self.root / 'qwen-model.gguf'
+        qwen_model.touch()
+        result = save_model_settings(str(qwen_model), 'auto', self.env)
+        self.assertEqual(result['LOCAL_MODEL_TYPE'], 'qwen')
+
 
 if __name__ == '__main__':
     unittest.main()

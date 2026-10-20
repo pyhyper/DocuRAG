@@ -16,22 +16,27 @@ let currentLang = localStorage.getItem("tdnook_lang") || "vi";
 const I18N = {
     vi: {
         chooseEntry: "Chọn",
-        browserGgufHint: "Đã tìm thấy file GGUF. Bấm Chọn để dùng model này.",
+        modelTypeAuto: "✨ Tự động nhận diện (Auto-detect)",
+        browserGgufHint: "Đã tìm thấy file GGUF / Safetensors. Bấm Chọn để dùng model này.",
         modelPending: "Chưa lưu thay đổi",
         browseModel: "Chọn…",
         browseModelTitle: "Chọn mô hình trên máy chạy TDnook",
         closeBrowser: "Đóng",
-        browseModelHelp: "Bấm tên thư mục để mở, hoặc Chọn để dùng model bên trong. Nếu có nhiều file GGUF, hãy chọn đúng file cần dùng.",
+        browseModelHelp: "Bấm tên thư mục để mở, hoặc Chọn để dùng model bên trong. Có thể bấm Mở Finder để duyệt trực tiếp trên máy.",
         browseFolderPath: "Đường dẫn thư mục",
         openFolder: "Mở",
+        openFinder: "Mở Finder",
+        pickFinder: "Chọn từ Finder…",
+        finderOpened: "Đã mở Finder tại thư mục.",
+        finderFailed: "Không thể mở Finder.",
         parentFolder: "Lên một cấp",
         moreFiles: "Xem thêm",
         selectModelFolder: "Chọn thư mục này",
         browserLoading: "Đang đọc thư mục…",
-        browserEmpty: "Không có thư mục con hoặc file GGUF.",
+        browserEmpty: "Không có thư mục con hoặc file GGUF / Safetensors.",
         browserFailed: "Không thể mở thư mục.",
-        browserFolderHint: "Mở thư mục con để tìm model, hoặc chọn một file GGUF.",
-        browserMlxHint: "Đã tìm thấy cấu hình và trọng số MLX. Có thể chọn thư mục này.",
+        browserFolderHint: "Mở thư mục con để tìm model, hoặc chọn một file GGUF / Safetensors.",
+        browserMlxHint: "Đã tìm thấy cấu hình và trọng số MLX / Transformers. Có thể chọn thư mục này.",
         browserHome: "Thư mục người dùng",
         modelSelected: "Đã chọn đường dẫn. Bấm Lưu Cấu Hình Mô Hình để áp dụng.",
         brandTag: "Trí Tuệ Tài Liệu",
@@ -110,26 +115,40 @@ const I18N = {
         modelSavedSuccess: "Đã lưu. Mô hình sẽ được nạp ở truy vấn tiếp theo.",
         modelSavedFailed: "Không thể lưu đường dẫn mô hình.",
         footerEngine: "TDnook Local In-Process Engine",
-        footerReady: "Sẵn sàng"
+        footerReady: "Sẵn sàng",
+        engineTitle: "Phân tích sâu",
+        engineDesc: "Tự đối chiếu và sửa lỗi",
+        ragEngineTitle: "Động Cơ Agentic Workflow (LangGraph)",
+        ragEngineSub: "Bật để hệ thống mặc định chạy quy trình StateGraph tự thẩm định tài liệu; Tắt để dùng Native RAG siêu tốc 1 bước.",
+        agenticNodesTitle: "Cấu Hình Quy Trình LangGraph (Agentic Nodes Setup)",
+        agenticNodesSub: "Admin toàn quyền bật/tắt hoặc tinh chỉnh từng bước trong đồ thị StateGraph để tối ưu hóa tốc độ và độ chính xác.",
+        traceTitle: (n) => `Các bước phân tích (${n} bước)`,
+        modeLanggraph: "Phân tích sâu",
+        modeNative: "Tiêu chuẩn"
     },
     en: {
         chooseEntry: "Select",
-        browserGgufHint: "GGUF model found. Click Select to use this model.",
+        modelTypeAuto: "✨ Auto-detect architecture",
+        browserGgufHint: "GGUF / Safetensors model found. Click Select to use this model.",
         modelPending: "Unsaved changes",
         browseModel: "Browse…",
         browseModelTitle: "Choose a model on the TDnook host",
         closeBrowser: "Close",
-        browseModelHelp: "Click a folder name to open it, or Select to use its model. If a folder contains multiple GGUF files, choose the file you need.",
+        browseModelHelp: "Click a folder name to open it, or Select to use its model. You can also click Open Finder to browse locally.",
         browseFolderPath: "Folder path",
         openFolder: "Open",
+        openFinder: "Open Finder",
+        pickFinder: "Choose from Finder…",
+        finderOpened: "Opened Finder at folder.",
+        finderFailed: "Could not open Finder.",
         parentFolder: "Up one level",
         moreFiles: "Show more",
         selectModelFolder: "Select this folder",
         browserLoading: "Reading folder…",
-        browserEmpty: "No subfolders or GGUF files.",
+        browserEmpty: "No subfolders or GGUF / Safetensors files.",
         browserFailed: "Could not open folder.",
-        browserFolderHint: "Open a subfolder to find a model, or choose a GGUF file.",
-        browserMlxHint: "MLX configuration and weights found. You can select this folder.",
+        browserFolderHint: "Open a subfolder to find a model, or choose a GGUF / Safetensors file.",
+        browserMlxHint: "MLX / Transformers configuration and weights found. You can select this folder.",
         browserHome: "Home folder",
         modelSelected: "Path selected. Click Save Model Settings to apply.",
         brandTag: "Document Intelligence",
@@ -208,7 +227,16 @@ const I18N = {
         modelSavedSuccess: "Saved. The model will load on the next query.",
         modelSavedFailed: "Failed to save model path.",
         footerEngine: "TDnook Local In-Process Engine",
-        footerReady: "Ready"
+        footerReady: "Ready",
+        engineTitle: "Deep Analysis",
+        engineDesc: "Self-checks and cross-references",
+        ragEngineTitle: "Agentic Workflow Engine (LangGraph)",
+        ragEngineSub: "Enable by default for multi-step self-correcting StateGraph; disable for fast 1-step Native RAG.",
+        agenticNodesTitle: "LangGraph Agentic Nodes Configuration",
+        agenticNodesSub: "Admin has full control to enable/disable or tune each node in the StateGraph for optimal speed and accuracy.",
+        traceTitle: (n) => `Analysis Steps (${n} steps)`,
+        modeLanggraph: "Deep Analysis",
+        modeNative: "Standard"
     }
 };
 
@@ -312,12 +340,32 @@ document.addEventListener("DOMContentLoaded", () => {
     loadAdminRules();
     loadModelSettings();
 
-    ["setting-model-path", "setting-model-type"].forEach(id => {
-        document.getElementById(id)?.addEventListener("input", event => {
+    // Restore User Engine Toggle
+    const savedUserEngine = localStorage.getItem("tdnook_user_engine");
+    const uToggle = document.getElementById("user-engine-toggle");
+    if (uToggle && savedUserEngine !== null) {
+        uToggle.checked = (savedUserEngine === "langgraph");
+    }
+
+    const pathEl = document.getElementById("setting-model-path");
+    const typeEl = document.getElementById("setting-model-type");
+    if (pathEl) {
+        pathEl.addEventListener("input", event => {
             event.target.dataset.userEdited = "true";
             markModelSettingsPending();
+            const detected = detectModelTypeFromPath(event.target.value.trim());
+            if (typeEl && detected !== "auto" && !typeEl.dataset.manuallyChanged) {
+                typeEl.value = detected;
+            }
         });
-    });
+    }
+    if (typeEl) {
+        typeEl.addEventListener("change", event => {
+            event.target.dataset.userEdited = "true";
+            event.target.dataset.manuallyChanged = "true";
+            markModelSettingsPending();
+        });
+    }
 
     // User file input listener
     const fileInput = document.getElementById("user-file-input");
@@ -490,7 +538,7 @@ function renderActiveConversation() {
 
     thread.innerHTML = "";
     conv.messages.forEach(msg => {
-        appendMessageToDom(msg.role, msg.content, msg.sources, null, msg.timestamp);
+        appendMessageToDom(msg.role, msg.content, msg.sources, null, msg.timestamp, msg.steps, msg.rag_mode);
     });
 
     // Update Attached Doc Chip
@@ -740,6 +788,12 @@ function onScopeChange() {
     }
 }
 
+function onEngineToggle() {
+    const toggle = document.getElementById("user-engine-toggle");
+    if (!toggle) return;
+    localStorage.setItem("tdnook_user_engine", toggle.checked ? "langgraph" : "native");
+}
+
 // ==========================================================================
 // User Attached File (Session Scope) & Admin Upload (Permanent)
 // ==========================================================================
@@ -840,6 +894,10 @@ async function handleSendQuery(e) {
             payload.user_document_text = conv.userDoc.text;
             payload.user_document_name = conv.userDoc.filename;
         }
+        const engineToggle = document.getElementById("user-engine-toggle");
+        if (engineToggle) {
+            payload.rag_mode = engineToggle.checked ? "langgraph" : "native";
+        }
 
         const res = await fetch(`${API_BASE}/query`, {
             method: "POST",
@@ -849,7 +907,7 @@ async function handleSendQuery(e) {
 
         if (res.ok) {
             const data = await res.json();
-            updateBotMessage(botMsgId, data.answer, data.sources);
+            updateBotMessage(botMsgId, data.answer, data.sources, data.steps, data.rag_mode);
         } else {
             const err = await res.text();
             updateBotMessage(botMsgId, `Error: ${err}`);
@@ -956,19 +1014,19 @@ function renderMarkdown(rawText) {
     return result.join("\n");
 }
 
-function appendMessage(role, content, sources = null, id = null) {
+function appendMessage(role, content, sources = null, id = null, steps = null, ragMode = null) {
     const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    appendMessageToDom(role, content, sources, id, timestamp);
+    appendMessageToDom(role, content, sources, id, timestamp, steps, ragMode);
 
     // Save to active conversation messages
     if (!id || !id.startsWith("msg-")) {
         const conv = getCurrentConversation();
-        conv.messages.push({ role, content, sources, timestamp });
+        conv.messages.push({ role, content, sources, timestamp, steps, rag_mode: ragMode });
         saveConversations();
     }
 }
 
-function appendMessageToDom(role, content, sources = null, id = null, timestamp = null) {
+function appendMessageToDom(role, content, sources = null, id = null, timestamp = null, steps = null, ragMode = null) {
     const thread = document.getElementById("chat-thread");
     if (!thread) return;
 
@@ -982,8 +1040,12 @@ function appendMessageToDom(role, content, sources = null, id = null, timestamp 
 
     const header = document.createElement("div");
     header.className = "item-header";
+    const modeLabel = ragMode === 'langgraph'
+        ? (I18N[currentLang]?.modeLanggraph || 'Phân tích sâu')
+        : (I18N[currentLang]?.modeNative || 'Tiêu chuẩn');
+    const modeTag = (role === "bot" && ragMode) ? `<span class="engine-mode-tag">${escapeHtml(modeLabel)}</span>` : "";
     header.innerHTML = `
-        <span class="role-badge">${roleLabel}</span>
+        <span class="role-badge">${roleLabel}${modeTag}</span>
         <span class="time-stamp">${time}</span>
     `;
 
@@ -998,6 +1060,22 @@ function appendMessageToDom(role, content, sources = null, id = null, timestamp 
     item.appendChild(header);
     item.appendChild(body);
 
+    if (steps && steps.length > 0) {
+        const traceDetails = document.createElement("details");
+        traceDetails.className = "workflow-steps-box";
+        const titleFn = I18N[currentLang]?.traceTitle || ((n) => `Tiến trình xử lý (${n} bước)`);
+        const title = titleFn(steps.length);
+        traceDetails.innerHTML = `
+            <summary class="workflow-steps-summary">
+                <span><strong>${title}</strong></span>
+            </summary>
+            <ul class="workflow-steps-list">
+                ${steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+            </ul>
+        `;
+        item.appendChild(traceDetails);
+    }
+
     if (sources && sources.length > 0) {
         const cite = document.createElement("div");
         cite.className = "citation-box";
@@ -1009,7 +1087,7 @@ function appendMessageToDom(role, content, sources = null, id = null, timestamp 
     scrollCanvasToBottom();
 }
 
-function updateBotMessage(id, content, sources = null) {
+function updateBotMessage(id, content, sources = null, steps = null, ragMode = null) {
     const msgEl = document.getElementById(id);
     if (msgEl) {
         const body = msgEl.querySelector(".item-body");
@@ -1017,8 +1095,39 @@ function updateBotMessage(id, content, sources = null) {
             body.innerHTML = renderMarkdown(content);
         }
 
+        const roleBadge = msgEl.querySelector(".role-badge");
+        if (roleBadge && ragMode) {
+            const oldTag = roleBadge.querySelector(".engine-mode-tag");
+            if (oldTag) oldTag.remove();
+            const tagSpan = document.createElement("span");
+            tagSpan.className = "engine-mode-tag";
+            const modeLabel = ragMode === 'langgraph'
+                ? (I18N[currentLang]?.modeLanggraph || 'Phân tích sâu')
+                : (I18N[currentLang]?.modeNative || 'Tiêu chuẩn');
+            tagSpan.textContent = modeLabel;
+            roleBadge.appendChild(tagSpan);
+        }
+
         const oldCite = msgEl.querySelector(".citation-box");
         if (oldCite) oldCite.remove();
+        const oldTrace = msgEl.querySelector(".workflow-steps-box");
+        if (oldTrace) oldTrace.remove();
+
+        if (steps && steps.length > 0) {
+            const traceDetails = document.createElement("details");
+            traceDetails.className = "workflow-steps-box";
+            const titleFn = I18N[currentLang]?.traceTitle || ((n) => `Tiến trình xử lý (${n} bước)`);
+            const title = titleFn(steps.length);
+            traceDetails.innerHTML = `
+                <summary class="workflow-steps-summary">
+                    <span><strong>${title}</strong></span>
+                </summary>
+                <ul class="workflow-steps-list">
+                    ${steps.map(s => `<li>${escapeHtml(s)}</li>`).join("")}
+                </ul>
+            `;
+            msgEl.appendChild(traceDetails);
+        }
 
         if (sources && sources.length > 0) {
             const cite = document.createElement("div");
@@ -1031,7 +1140,7 @@ function updateBotMessage(id, content, sources = null) {
     // Save final message to active conversation
     const conv = getCurrentConversation();
     const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    conv.messages.push({ role: "bot", content, sources, timestamp });
+    conv.messages.push({ role: "bot", content, sources, timestamp, steps, rag_mode: ragMode });
     saveConversations();
 
     scrollCanvasToBottom();
@@ -1074,6 +1183,28 @@ async function loadAdminRules() {
         if (res.ok) {
             const rules = await res.json();
             document.getElementById("rule-strict-mode").checked = rules.strict_mode ?? true;
+            const ragModeToggle = document.getElementById("rule-rag-mode");
+            if (ragModeToggle) ragModeToggle.checked = (rules.rag_mode === "langgraph");
+
+            // Agentic Nodes dynamic config
+            const an = rules.agentic_nodes || {};
+            const nGuardrail = document.getElementById("node-guardrail");
+            if (nGuardrail) nGuardrail.checked = an.enable_guardrail_faq ?? true;
+            const nTrans = document.getElementById("node-translation");
+            if (nTrans) nTrans.checked = an.enable_ai_translation ?? true;
+            const nGrader = document.getElementById("node-grader");
+            if (nGrader) nGrader.checked = an.enable_document_grader ?? true;
+            const nRewriter = document.getElementById("node-rewriter");
+            if (nRewriter) nRewriter.checked = an.enable_query_rewriter ?? true;
+            const nThreshold = document.getElementById("node-threshold");
+            if (nThreshold) {
+                nThreshold.value = an.relevance_distance_threshold ?? 1.25;
+                const nThVal = document.getElementById("node-threshold-val");
+                if (nThVal) nThVal.textContent = nThreshold.value;
+            }
+            const nRetries = document.getElementById("node-max-retries");
+            if (nRetries) nRetries.value = String(an.max_rewrite_retries ?? 1);
+
             document.getElementById("rule-system-role").value = rules.system_role || "";
             document.getElementById("rule-no-answer").value = rules.no_answer_response || "";
             document.getElementById("rule-policies").value = (rules.business_policies || []).join("\n");
@@ -1103,8 +1234,20 @@ async function saveAdminRules() {
             }
         }
 
+        const ragModeToggle = document.getElementById("rule-rag-mode");
+        const agenticNodesConfig = {
+            enable_guardrail_faq: document.getElementById("node-guardrail")?.checked ?? true,
+            enable_ai_translation: document.getElementById("node-translation")?.checked ?? true,
+            enable_document_grader: document.getElementById("node-grader")?.checked ?? true,
+            enable_query_rewriter: document.getElementById("node-rewriter")?.checked ?? true,
+            relevance_distance_threshold: parseFloat(document.getElementById("node-threshold")?.value || 1.25),
+            max_rewrite_retries: parseInt(document.getElementById("node-max-retries")?.value || 1, 10)
+        };
+
         const rules = {
             strict_mode: document.getElementById("rule-strict-mode").checked,
+            rag_mode: (ragModeToggle && ragModeToggle.checked) ? "langgraph" : "native",
+            agentic_nodes: agenticNodesConfig,
             system_role: document.getElementById("rule-system-role").value.trim(),
             no_answer_response: document.getElementById("rule-no-answer").value.trim(),
             business_policies: document.getElementById("rule-policies").value.split("\n").map(s => s.trim()).filter(Boolean),
@@ -1384,8 +1527,8 @@ async function browseModelFolder(path = "", offset = 0, initial = false) {
     const up = document.getElementById("model-browser-up");
     const more = document.getElementById("model-browser-more");
     select.disabled = true;
-    up.disabled = true;
-    more.hidden = true;
+    if (up) up.disabled = true;
+    if (more) more.hidden = true;
     list.setAttribute("aria-busy", "true");
     status.className = "";
     status.textContent = I18N[currentLang].browserLoading;
@@ -1460,8 +1603,8 @@ async function browseModelFolder(path = "", offset = 0, initial = false) {
         select.disabled = !data.selection_path;
         select.textContent = I18N[currentLang].chooseEntry;
         status.className = data.selection_path ? "model-found" : "";
-        up.disabled = data.parent === data.path;
-        more.hidden = data.next_offset === null;
+        if (up) up.disabled = data.parent === data.path;
+        if (more) more.hidden = data.next_offset === null;
         status.textContent = I18N[currentLang][data.selection_path ? (data.can_select_directory ? "browserMlxHint" : "browserGgufHint") : (!list.children.length ? "browserEmpty" : "browserFolderHint")];
     } catch (error) {
         if (error.name !== "AbortError") {
@@ -1474,10 +1617,88 @@ async function browseModelFolder(path = "", offset = 0, initial = false) {
     }
 }
 
+async function openFinderFolder() {
+    const pathInput = document.getElementById("model-browser-path");
+    const targetPath = (pathInput ? pathInput.value.trim() : "") || (modelBrowserData ? modelBrowserData.path : "");
+    const status = document.getElementById("model-browser-status");
+    try {
+        const response = await fetch(`${API_BASE}/settings/model/open-finder`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({path: targetPath})
+        });
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.detail || response.statusText);
+        }
+        if (status) {
+            const originalText = status.textContent;
+            status.textContent = I18N[currentLang].finderOpened;
+            setTimeout(() => {
+                if (status.textContent === I18N[currentLang].finderOpened) {
+                    status.textContent = originalText;
+                }
+            }, 3000);
+        }
+    } catch (err) {
+        if (status) {
+            status.textContent = `${I18N[currentLang].finderFailed}: ${err.message}`;
+            status.className = "model-browser-error";
+        }
+    }
+}
+
+async function pickFromFinder() {
+    const status = document.getElementById("model-browser-status");
+    if (status) {
+        status.textContent = I18N[currentLang].browserLoading;
+    }
+    try {
+        const response = await fetch(`${API_BASE}/settings/model/pick-native`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({mode: "any"})
+        });
+        if (!response.ok) {
+            const err = await response.json();
+            throw new Error(err.detail || response.statusText);
+        }
+        const data = await response.json();
+        if (data.path) {
+            selectModelPath(data.path);
+        } else if (status && modelBrowserData) {
+            status.textContent = I18N[currentLang][modelBrowserData.selection_path ? (modelBrowserData.can_select_directory ? "browserMlxHint" : "browserGgufHint") : "browserFolderHint"];
+        }
+    } catch (err) {
+        if (status) {
+            status.textContent = `${I18N[currentLang].finderFailed}: ${err.message}`;
+            status.className = "model-browser-error";
+        }
+    }
+}
+
+function detectModelTypeFromPath(path) {
+    if (!path) return "auto";
+    const lower = path.toLowerCase();
+    if (lower.includes("qwen") || lower.includes("deepseek")) return "qwen";
+    if (lower.includes("gemma")) return "gemma";
+    if (lower.includes("llama")) return "llama";
+    if (lower.includes("mistral") || lower.includes("mixtral")) return "mistral";
+    return "auto";
+}
+
 function selectModelPath(path) {
     const input = document.getElementById("setting-model-path");
+    const typeSelect = document.getElementById("setting-model-type");
     input.value = path;
     input.dataset.userEdited = "true";
+    if (typeSelect) {
+        const detected = detectModelTypeFromPath(path);
+        if (detected !== "auto") {
+            typeSelect.value = detected;
+            typeSelect.dataset.userEdited = "true";
+        }
+    }
     markModelSettingsPending();
     closeModelBrowser();
     const status = document.getElementById("model-save-status");

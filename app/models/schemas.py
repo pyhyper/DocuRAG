@@ -6,6 +6,7 @@ class QueryRequest(BaseModel):
     filename: str | None = None
     user_document_text: str | None = None
     user_document_name: str | None = None
+    rag_mode: str | None = None  # "native" | "langgraph" | None (defaults to admin rule)
 
 class Source(BaseModel):
     filename: str
@@ -14,6 +15,8 @@ class Source(BaseModel):
 class QueryResponse(BaseModel):
     answer: str
     sources: list[Source]
+    steps: list[str] | None = None
+    rag_mode: str | None = "native"
 
 class UploadResponse(BaseModel):
     status: str

@@ -154,6 +154,22 @@
                             </select>
                             <div class="active-scope-tag" id="scope-indicator">Phạm vi: Toàn bộ tài liệu hệ thống</div>
                         </div>
+
+                        <hr class="sidebar-divider">
+
+                        <!-- 4. RAG Engine Toggle Switch -->
+                        <div class="sidebar-section">
+                            <div class="switch-row" style="margin-bottom: 0;">
+                                <div>
+                                    <h3 class="section-title" data-i18n="engineTitle">Phân tích sâu</h3>
+                                    <p class="section-desc" style="margin: 2px 0 0 0;" data-i18n="engineDesc">Tự đối chiếu và sửa lỗi</p>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="user-engine-toggle" onchange="onEngineToggle()">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
                     </aside>
 
                     <!-- Reading & Q&A Canvas -->
@@ -232,6 +248,7 @@
                                         <div class="form-field width-220">
                                             <label for="setting-model-type" class="form-label" data-i18n="modelTypeLabel">Loại kiến trúc (Model Type):</label>
                                             <select id="setting-model-type" class="select-box">
+                                                <option value="auto" data-i18n="modelTypeAuto">✨ Tự động nhận diện (Auto-detect)</option>
                                                 <option value="qwen">Qwen (Qwen2.5 / 3.5)</option>
                                                 <option value="gemma">Gemma (Gemma 2 / 4)</option>
                                                 <option value="llama">Llama (Llama 3 / 3.1)</option>
@@ -261,6 +278,102 @@
                                         <input type="checkbox" id="rule-strict-mode" checked>
                                         <span class="toggle-slider"></span>
                                     </label>
+                                </div>
+                            </div>
+
+                            <div class="admin-card full-width">
+                                <div class="switch-row">
+                                    <div>
+                                        <h4 class="card-heading" data-i18n="ragEngineTitle">Động Cơ Agentic Workflow (LangGraph)</h4>
+                                        <p class="card-subtext" data-i18n="ragEngineSub">Bật để hệ thống mặc định chạy quy trình StateGraph tự thẩm định tài liệu; Tắt để dùng Native RAG siêu tốc 1 bước.</p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="rule-rag-mode">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Agentic Nodes Dynamic Setup Card -->
+                            <div class="admin-card full-width agentic-nodes-card" id="agentic-nodes-settings-card">
+                                <div class="card-header-flex">
+                                    <div>
+                                        <h4 class="card-heading" data-i18n="agenticNodesTitle">Cấu Hình Quy Trình LangGraph (Agentic Nodes Setup)</h4>
+                                        <p class="card-subtext" data-i18n="agenticNodesSub">Admin toàn quyền bật/tắt hoặc tinh chỉnh từng bước trong đồ thị StateGraph để tối ưu hóa tốc độ và độ chính xác.</p>
+                                    </div>
+                                    <span class="badge" style="background: var(--bg-surface-secondary); color: var(--color-primary-dark); font-weight: 600;">Agentic Graph</span>
+                                </div>
+                                
+                                <div class="nodes-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; margin-top: 14px;">
+                                    <!-- Node 1: Guardrail & FAQ -->
+                                    <div class="node-item" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; background: var(--bg-surface);">
+                                        <div class="switch-row" style="margin-bottom: 4px;">
+                                            <span style="font-weight: 600; font-size: 0.88rem;">Node 1: Guardrail & FAQ</span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="node-guardrail" checked>
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <p class="card-subtext" style="margin: 0; font-size: 0.78rem;">Kiểm tra an toàn từ khóa cấm và trả lời tức thì cho câu hỏi thường gặp (0ms).</p>
+                                    </div>
+
+                                    <!-- Node 2: Dynamic AI Translation -->
+                                    <div class="node-item" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; background: var(--bg-surface);">
+                                        <div class="switch-row" style="margin-bottom: 4px;">
+                                            <span style="font-weight: 600; font-size: 0.88rem;">Node 2: Dịch AI sang tiếng Anh</span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="node-translation" checked>
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <p class="card-subtext" style="margin: 0; font-size: 0.78rem;">Dùng LLM tự động quy đổi câu hỏi sang tiếng Anh trước khi tra cứu tài liệu/CV.</p>
+                                    </div>
+
+                                    <!-- Node 3: Document Grader -->
+                                    <div class="node-item" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; background: var(--bg-surface);">
+                                        <div class="switch-row" style="margin-bottom: 4px;">
+                                            <span style="font-weight: 600; font-size: 0.88rem;">Node 3: Thẩm định tài liệu (Grader)</span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="node-grader" checked>
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <p class="card-subtext" style="margin: 0; font-size: 0.78rem;">Đánh giá khoảng cách ngữ nghĩa các đoạn trích để tránh thông tin sai lệch.</p>
+                                    </div>
+
+                                    <!-- Node 4: Query Rewriter -->
+                                    <div class="node-item" style="border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; background: var(--bg-surface);">
+                                        <div class="switch-row" style="margin-bottom: 4px;">
+                                            <span style="font-weight: 600; font-size: 0.88rem;">Node 4: Tự sửa truy vấn (Rewriter)</span>
+                                            <label class="toggle-switch">
+                                                <input type="checkbox" id="node-rewriter" checked>
+                                                <span class="toggle-slider"></span>
+                                            </label>
+                                        </div>
+                                        <p class="card-subtext" style="margin: 0; font-size: 0.78rem;">Vòng lặp AI viết lại câu hỏi và tra cứu lại nếu kết quả lần 1 chưa đạt chuẩn.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Parameter Tuning: Threshold & Retries -->
+                                <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color);">
+                                    <div style="flex: 1; min-width: 200px;">
+                                        <label class="form-label" style="font-size: 0.82rem; font-weight: 600;" for="node-threshold">Ngưỡng khoảng cách vector (Relevance Threshold):</label>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <input type="range" id="node-threshold" min="0.8" max="1.8" step="0.05" value="1.25" style="flex: 1;" oninput="document.getElementById('node-threshold-val').textContent = this.value">
+                                            <span id="node-threshold-val" style="font-family: var(--font-mono); font-weight: 600; font-size: 0.85rem; width: 40px;">1.25</span>
+                                        </div>
+                                        <span class="card-subtext" style="font-size: 0.74rem;">Nhỏ hơn = nghiêm ngặt hơn; Lớn hơn = nới lỏng hơn (Mặc định: 1.25).</span>
+                                    </div>
+
+                                    <div style="flex: 1; min-width: 200px;">
+                                        <label class="form-label" style="font-size: 0.82rem; font-weight: 600;" for="node-max-retries">Số lần thử lại tối đa (Max Rewrite Retries):</label>
+                                        <select id="node-max-retries" class="select-box" style="margin-top: 4px;">
+                                            <option value="0">0 lần (Tắt vòng lặp sửa lỗi)</option>
+                                            <option value="1" selected>1 lần (Khuyên dùng - Cân bằng tốc độ)</option>
+                                            <option value="2">2 lần (Phân tích chuyên sâu)</option>
+                                        </select>
+                                        <span class="card-subtext" style="font-size: 0.74rem;">Số vòng lặp tối đa của Node Rewriter khi tìm kiếm thất bại.</span>
+                                    </div>
                                 </div>
                             </div>
 
@@ -367,14 +480,16 @@
             <h3 id="model-browser-title" data-i18n="browseModelTitle">Chọn mô hình trên máy chạy TDnook</h3>
             <button type="button" class="btn" onclick="closeModelBrowser()" data-i18n="closeBrowser">Đóng</button>
         </div>
-        <p class="card-subtext" data-i18n="browseModelHelp">Chọn file GGUF hoặc mở thư mục MLX rồi bấm Chọn thư mục này. File không được tải lên.</p>
+        <p class="card-subtext" data-i18n="browseModelHelp">Chọn file GGUF, Safetensors hoặc mở thư mục model rồi bấm Chọn. Có thể bấm Mở Finder để duyệt trực tiếp trên máy.</p>
         <div id="model-browser-shortcuts" class="model-browser-shortcuts"></div>
         <form id="model-browser-form" onsubmit="event.preventDefault(); browseModelFolder(document.getElementById('model-browser-path').value)">
             <label for="model-browser-path" data-i18n="browseFolderPath">Đường dẫn thư mục</label>
             <div class="model-path-control">
                 <input id="model-browser-path" class="text-input" type="text" autocomplete="off" spellcheck="false">
                 <button type="submit" class="btn" data-i18n="openFolder">Mở</button>
-                <button id="model-browser-up" type="button" class="btn" onclick="browseModelFolder(modelBrowserData.parent)" data-i18n="parentFolder">Lên một cấp</button>
+                <button id="model-browser-finder" type="button" class="btn btn-finder" onclick="openFinderFolder()" data-i18n="openFinder">📂 Mở Finder</button>
+                <button id="model-browser-pick" type="button" class="btn btn-preset" onclick="pickFromFinder()" data-i18n="pickFinder">Chọn từ Finder…</button>
+                <button id="model-browser-up" type="button" class="btn" onclick="browseModelFolder(modelBrowserData.parent)" data-i18n="parentFolder" title="Lên một cấp">↑ Lên 1 cấp</button>
             </div>
         </form>
         <nav id="model-browser-breadcrumbs" aria-label="Folder path"></nav>
@@ -388,7 +503,7 @@
         </div>
     </dialog>
 
-    <script src="/static/app.js?v=20261005_04"></script>
+    <script src="/static/app.js?v=20261020_01"></script>
 </body>
 
 </html>

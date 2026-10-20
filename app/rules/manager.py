@@ -7,9 +7,20 @@ logger = logging.getLogger(__name__)
 
 RULES_FILE_PATH = os.path.join(os.getcwd(), "data", "business_rules.json")
 
+DEFAULT_AGENTIC_NODES = {
+    "enable_guardrail_faq": True,
+    "enable_ai_translation": True,
+    "enable_document_grader": True,
+    "enable_query_rewriter": True,
+    "max_rewrite_retries": 1,
+    "relevance_distance_threshold": 1.20,
+}
+
 DEFAULT_RULES = {
     "system_role": "Bạn là trợ lý AI chuyên nghiệp. Bạn trả lời câu hỏi của người dùng dựa trên tài liệu họ cung cấp và tuân thủ nghiêm ngặt các quy định nghiệp vụ do Quản trị viên (Admin) thiết lập.",
     "strict_mode": True,
+    "rag_mode": "native",  # "native" (fast 1-step) or "langgraph" (multi-step agentic workflow)
+    "agentic_nodes": DEFAULT_AGENTIC_NODES.copy(),
     "no_answer_response": "Xin lỗi, thông tin bạn hỏi không có trong tài liệu được cung cấp. Theo quy định, tôi chỉ được phép trả lời dựa trên nội dung tài liệu.",
     "business_policies": [
         "Chỉ trả lời dựa trên tài liệu người dùng cung cấp. Tuyệt đối không tự suy diễn hoặc bịa đặt thông tin ngoài tài liệu.",
@@ -33,12 +44,32 @@ DEFAULT_RULES = {
     ]
 }
 
+def get_agentic_nodes_config() -> dict:
+    """
+    Returns the dynamic node configuration for LangGraph Agentic RAG.
+    Safely merges user-saved configuration with system defaults.
+    """
+    rules = get_business_rules()
+    cfg = rules.get("agentic_nodes", {})
+    return {
+        "enable_guardrail_faq": cfg.get("enable_guardrail_faq", True),
+        "enable_ai_translation": cfg.get("enable_ai_translation", True),
+        "enable_document_grader": cfg.get("enable_document_grader", True),
+        "enable_query_rewriter": cfg.get("enable_query_rewriter", True),
+        "max_rewrite_retries": int(cfg.get("max_rewrite_retries", 1)),
+        "relevance_distance_threshold": float(cfg.get("relevance_distance_threshold", 1.25)),
+    }
+
 def get_business_rules() -> dict:
     if os.path.exists(RULES_FILE_PATH):
         try:
             with open(RULES_FILE_PATH, "r", encoding="utf-8") as f:
                 data = json.load(f)
-                return data
+                res = DEFAULT_RULES.copy()
+                res.update(data)
+                if "agentic_nodes" in data and isinstance(data["agentic_nodes"], dict):
+                    res["agentic_nodes"] = {**DEFAULT_AGENTIC_NODES, **data["agentic_nodes"]}
+                return res
         except Exception as e:
             logger.error(f"Error reading business rules: {e}")
             return DEFAULT_RULES.copy()
@@ -49,8 +80,14 @@ def get_business_rules() -> dict:
 def save_business_rules(rules: dict) -> bool:
     try:
         os.makedirs(os.path.dirname(RULES_FILE_PATH), exist_ok=True)
+        # Merge with existing / default rules so partial saves don't erase required sections
+        current = get_business_rules()
+        current.update(rules)
+        if "agentic_nodes" in rules and isinstance(rules["agentic_nodes"], dict):
+            current["agentic_nodes"] = {**current.get("agentic_nodes", DEFAULT_AGENTIC_NODES), **rules["agentic_nodes"]}
+            
         with open(RULES_FILE_PATH, "w", encoding="utf-8") as f:
-            json.dump(rules, f, ensure_ascii=False, indent=2)
+            json.dump(current, f, ensure_ascii=False, indent=2)
         logger.info("Business rules saved successfully.")
         return True
     except Exception as e:

@@ -1472,6 +1472,8 @@ input:checked + .toggle-slider:before {
 .model-path-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .model-path-control input { flex: 1; min-width: 0; font-family: var(--font-mono); }
 .model-path-control button { flex-shrink: 0; }
+.btn-finder { background: var(--accent-highlight); color: var(--accent-ink); border: 1px solid var(--accent-ink); font-weight: 500; }
+.btn-finder:hover { background: var(--accent-ink); color: #fff; }
 #model-browser { margin: auto; width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 24px; border: 1px solid var(--border-medium); border-radius: 10px; background: var(--bg-canvas); color: var(--text-primary); box-shadow: var(--shadow-soft); }
 #model-browser[open] { display: flex; flex-direction: column; gap: 12px; }
 #model-browser::backdrop { background: rgba(0, 0, 0, .45); }
@@ -1505,3 +1507,54 @@ input:checked + .toggle-slider:before {
 .model-browser-row .model-browser-entry { flex: 1; min-width: 0; border: none; }
 .model-entry-select { flex-shrink: 0; }
 .model-browser-list:empty { display: none; }
+
+/* Workflow Execution Steps Box (LangGraph Trace) */
+.workflow-steps-box {
+    margin-top: 10px;
+    background-color: var(--bg-canvas);
+    border: 1px solid var(--border-medium);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+}
+
+.workflow-steps-summary {
+    cursor: pointer;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    user-select: none;
+    color: var(--accent-ink);
+}
+
+.workflow-steps-summary:hover {
+    color: var(--text-primary);
+}
+
+.workflow-steps-list {
+    margin: 8px 0 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.78rem;
+    line-height: 1.4;
+}
+
+.workflow-steps-list li {
+    color: var(--text-primary);
+}
+
+.engine-mode-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: var(--border-light);
+    color: var(--text-secondary);
+    font-weight: 600;
+    margin-left: 6px;
+}

@@ -126,6 +126,15 @@ if "User Portal" in portal_mode:
             st.session_state.selected_doc = "All Documents"
 
         st.markdown("---")
+        st.markdown("##### 3. Phân tích sâu")
+        user_engine_toggle = st.toggle(
+            "Phân tích sâu",
+            value=False,
+            help="Tự đối chiếu và sửa lỗi để trả lời câu hỏi phức tạp hoặc so sánh tài liệu.",
+            key="streamlit_rag_mode_toggle"
+        )
+
+        st.markdown("---")
         if st.button("Xoa lich su chat", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
@@ -136,6 +145,10 @@ if "User Portal" in portal_mode:
         for msg in st.session_state.messages:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
+                if msg.get("steps"):
+                    with st.expander(f"Các bước phân tích ({len(msg['steps'])} bước)"):
+                        for step in msg["steps"]:
+                            st.markdown(f"- {step}")
                 if msg.get("sources"):
                     with st.expander("Nguon trich dan"):
                         for s in msg["sources"]:
@@ -150,7 +163,10 @@ if "User Portal" in portal_mode:
                 msg_placeholder.markdown("Dang xu ly...")
                 
                 try:
-                    payload = {"question": user_prompt}
+                    payload = {
+                        "question": user_prompt,
+                        "rag_mode": "langgraph" if user_engine_toggle else "native"
+                    }
                     if st.session_state.selected_doc != "All Documents":
                         payload["filename"] = st.session_state.selected_doc
                         
@@ -160,9 +176,16 @@ if "User Portal" in portal_mode:
                         res_json = resp.json()
                         ans = res_json.get("answer", "")
                         sources = res_json.get("sources", [])
+                        steps = res_json.get("steps", [])
+                        rag_mode_used = res_json.get("rag_mode", "native")
                         
                         msg_placeholder.markdown(ans)
                         
+                        if steps:
+                            with st.expander(f"Tiến trình xử lý ({len(steps)} bước)"):
+                                for step in steps:
+                                    st.markdown(f"- {step}")
+                                    
                         if sources:
                             with st.expander("Nguon trich dan"):
                                 for s in sources:
@@ -171,7 +194,9 @@ if "User Portal" in portal_mode:
                         st.session_state.messages.append({
                             "role": "assistant",
                             "content": ans,
-                            "sources": sources
+                            "sources": sources,
+                            "steps": steps,
+                            "rag_mode": rag_mode_used
                         })
                     else:
                         err_text = f"Loi: {resp.text}"
@@ -238,6 +263,29 @@ else:
                 value=", ".join(forbidden_list)
             )
             
+            admin_rag_toggle = st.toggle(
+                "Động cơ Agentic Workflow (LangGraph) mặc định",
+                value=(current_rules.get("rag_mode", "native") == "langgraph"),
+                help="Bật để hệ thống mặc định chạy quy trình StateGraph tự thẩm định tài liệu; Tắt để dùng Native RAG siêu tốc 1 bước."
+            )
+            
+            st.markdown("---")
+            st.markdown("##### Cấu hình quy trình LangGraph (Agentic Nodes)")
+            an_cfg = current_rules.get("agentic_nodes", {})
+            c_node1, c_node2 = st.columns(2)
+            with c_node1:
+                node_g_val = st.toggle("Node 1: Guardrail & FAQ", value=an_cfg.get("enable_guardrail_faq", True))
+                node_gr_val = st.toggle("Node 3: Thẩm định tài liệu (Grader)", value=an_cfg.get("enable_document_grader", True))
+            with c_node2:
+                node_t_val = st.toggle("Node 2: Dịch AI sang tiếng Anh", value=an_cfg.get("enable_ai_translation", True))
+                node_rw_val = st.toggle("Node 4: Tự sửa truy vấn (Rewriter)", value=an_cfg.get("enable_query_rewriter", True))
+            
+            c_p1, c_p2 = st.columns(2)
+            with c_p1:
+                thresh_val = st.slider("Ngưỡng khoảng cách vector (Relevance Threshold)", min_value=0.8, max_value=1.8, value=float(an_cfg.get("relevance_distance_threshold", 1.25)), step=0.05)
+            with c_p2:
+                retries_val = st.selectbox("Số lần thử lại tối đa (Max Rewrite Retries)", options=[0, 1, 2], index=int(an_cfg.get("max_rewrite_retries", 1)))
+
             btn_save = st.form_submit_button("Luu Business Rules", type="primary")
             
             if btn_save:
@@ -248,6 +296,15 @@ else:
                     
                     new_rules = {
                         "strict_mode": strict_mode_val,
+                        "rag_mode": "langgraph" if admin_rag_toggle else "native",
+                        "agentic_nodes": {
+                            "enable_guardrail_faq": node_g_val,
+                            "enable_ai_translation": node_t_val,
+                            "enable_document_grader": node_gr_val,
+                            "enable_query_rewriter": node_rw_val,
+                            "relevance_distance_threshold": thresh_val,
+                            "max_rewrite_retries": retries_val
+                        },
                         "system_role": system_role_val.strip(),
                         "no_answer_response": no_answer_val.strip(),
                         "business_policies": parsed_policies,

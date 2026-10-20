@@ -1,7 +1,10 @@
 import os
 import logging
 import re
+from dotenv import load_dotenv
 from app.llm.settings import normalize_model_path, DEFAULT_MODEL_PATH, DEFAULT_MODEL_TYPE
+
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
@@ -23,8 +26,10 @@ def get_llm():
         return _llm
 
     model_path = normalize_model_path(os.getenv("LOCAL_MODEL_PATH", DEFAULT_MODEL_PATH))
+    target_dir = model_path if os.path.isdir(model_path) else os.path.dirname(model_path)
+    has_config = os.path.isfile(os.path.join(target_dir, "config.json"))
     
-    if not os.path.exists(model_path):
+    if not os.path.exists(model_path) and not os.path.exists(target_dir):
         raise FileNotFoundError(
             f"Model file or directory not found at: {model_path}. "
             f"Please set LOCAL_MODEL_PATH in .env to the correct path."
@@ -35,22 +40,50 @@ def get_llm():
     n_gpu_layers = int(os.getenv("MODEL_N_GPU_LAYERS", 0))
     n_threads = int(os.getenv("MODEL_N_THREADS", max(4, os.cpu_count() or 4)))
     
-    logger.info(f"Loading local LLM: {model_path}")
+    logger.info(f"Loading local LLM from: {model_path} (target_dir: {target_dir})")
 
     # 1. Try MLX-LM engine (Optimized for Apple Silicon macOS)
-    if os.path.isdir(model_path):
+    if os.path.isdir(target_dir) and has_config:
         try:
             import mlx_lm
-            logger.info("Initializing model via mlx-lm engine (Apple Silicon Metal)...")
-            model, tokenizer = mlx_lm.load(model_path)
+            logger.info(f"Initializing model via mlx-lm engine (Apple Silicon Metal): {target_dir}...")
+            model, tokenizer = mlx_lm.load(target_dir)
             _llm = (model, tokenizer)
             _backend = "mlx_lm"
             logger.info("Local LLM (mlx-lm) loaded successfully.")
             return _llm
         except Exception as e:
-            logger.warning(f"mlx-lm loading failed: {e}. Falling back to GGUF/llama-cpp...")
+            logger.warning(f"mlx-lm loading failed: {e}. Falling back to transformers/GGUF...")
 
-    # 2. Try llama-cpp engine (Cross-platform for GGUF files)
+    # 2. Try Transformers engine (Hugging Face / PyTorch / safetensors)
+    if os.path.isdir(model_path) or (os.path.isfile(model_path) and model_path.lower().endswith(('.safetensors', '.bin', '.pt'))):
+        try:
+            import torch
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+            target_dir = model_path if os.path.isdir(model_path) else os.path.dirname(model_path)
+            logger.info(f"Initializing model via transformers engine: {target_dir}...")
+            tokenizer = AutoTokenizer.from_pretrained(target_dir, trust_remote_code=True)
+            device = "mps" if torch.backends.mps.is_available() else ("cuda" if torch.cuda.is_available() else "cpu")
+            dtype = torch.float16 if device in ("mps", "cuda") else torch.float32
+            model = AutoModelForCausalLM.from_pretrained(
+                target_dir,
+                torch_dtype=dtype,
+                device_map="auto" if device != "cpu" else None,
+                trust_remote_code=True
+            )
+            if device == "mps" and not hasattr(model, "hf_device_map"):
+                try:
+                    model = model.to("mps")
+                except Exception:
+                    pass
+            _llm = (model, tokenizer)
+            _backend = "transformers"
+            logger.info("Local LLM (transformers) loaded successfully.")
+            return _llm
+        except Exception as e:
+            logger.warning(f"transformers loading failed: {e}. Falling back to GGUF/llama-cpp...")
+
+    # 3. Try llama-cpp engine (Cross-platform for GGUF files)
     try:
         from llama_cpp import Llama
         logger.info("Initializing model via llama-cpp-python engine...")
@@ -146,7 +179,9 @@ QUY TẮC PHẢN HỒI:
    - Tóm tắt rõ ràng nội dung chính của tài liệu người dùng đính kèm hoặc từng tài liệu có trong phần tham khảo.
 3. NGUYÊN TẮC DỮ LIỆU:
    - CHỈ sử dụng dữ liệu có trong phần [TÀI LIỆU THAM KHẢO & KIẾN THỨC HỆ THỐNG]. Đối chiếu chính xác giữa tài liệu người dùng và kiến thức hệ thống. Tuyệt đối không tự suy diễn hoặc bịa đặt ngoài tài liệu.
-   - Nếu tài liệu KHÔNG chứa thông tin trả lời câu hỏi, trả lời chính xác câu: "{no_answer_msg}"
+   - NẾU TÀI LIỆU KHÔNG CHỨA THÔNG TIN TRẢ LỜI CÂU HỎI, HOẶC CÂU HỎI HỎI VỀ CHỦ ĐỀ KHÔNG LIÊN QUAN ĐẾN TÀI LIỆU (ví dụ: tài liệu là báo cáo tài chính hoặc hồ sơ kỹ sư nhưng câu hỏi hỏi về mua bán nhà đất, bất động sản, thời tiết, đời sống...):
+     BẮT BUỘC chỉ trả lời duy nhất câu từ chối chuẩn: "{no_answer_msg}"
+     TUYỆT ĐỐI KHÔNG tóm tắt hay trích dẫn tài liệu không liên quan.
 4. Tuyệt đối không xuất suy nghĩ nội bộ, không hiển thị thẻ <think>."""
 
     user_msg = f"""[TÀI LIỆU THAM KHẢO & KIẾN THỨC HỆ THỐNG]:
@@ -213,16 +248,22 @@ def clean_llm_output(text: str) -> str:
         if match:
             text = text[:match.start()].strip()
             
-    # 3. Deduplicate repeated consecutive lines
+    # 3. Deduplicate repeated consecutive lines and truncate degeneration loops
     lines = text.split("\n")
     cleaned_lines = []
     seen_consecutive = None
+    repeat_count = 0
     for line in lines:
         stripped = line.strip()
         if stripped and stripped == seen_consecutive:
+            repeat_count += 1
+            if repeat_count >= 2:
+                # If a line repeats 3+ times in a row, model is stuck in a loop
+                break
             continue
         cleaned_lines.append(line)
         seen_consecutive = stripped
+        repeat_count = 0
         
     return "\n".join(cleaned_lines).strip()
 
@@ -262,6 +303,28 @@ def generate_answer(query: str, retrieved_chunks: list[dict], user_document_text
                 sampler=sampler,
                 verbose=False
             )
+        elif _backend == "transformers":
+            import torch
+            model, tokenizer = llm
+            prompt = build_prompt(
+                query,
+                retrieved_chunks,
+                tokenizer=tokenizer,
+                user_document_text=user_document_text,
+                user_document_name=user_document_name
+            )
+            device = next(model.parameters()).device
+            inputs = tokenizer(prompt, return_tensors="pt").to(device)
+            with torch.no_grad():
+                outputs = model.generate(
+                    **inputs,
+                    max_new_tokens=max_tokens,
+                    temperature=temperature if temperature > 0 else 0.1,
+                    do_sample=temperature > 0,
+                    pad_token_id=tokenizer.eos_token_id
+                )
+            generated_tokens = outputs[0][inputs["input_ids"].shape[1]:]
+            raw_answer = tokenizer.decode(generated_tokens, skip_special_tokens=True)
         elif _backend == "llama_cpp":
             prompt = build_prompt(
                 query,
@@ -307,3 +370,81 @@ def generate_answer(query: str, retrieved_chunks: list[dict], user_document_text
     except Exception as e:
         logger.error(f"Error generating answer from local LLM: {e}", exc_info=True)
         return f"An error occurred while generating the answer: {str(e)}"
+
+
+def llm_translate_keywords(query: str) -> str:
+    """
+    Dynamically converts ANY search query in any language into clean English search keywords using the local LLM.
+    Zero static mappings or hardcoded rules.
+    """
+    try:
+        llm = get_llm()
+        if _backend == "mlx_lm":
+            import mlx_lm
+            model, tokenizer = llm
+            prompt = (
+                "<|im_start|>system\n"
+                "You are a search query translation engine. Convert foreign/Vietnamese queries into 3-5 English keywords for vector retrieval. Output ONLY English words.<|im_end|>\n"
+                "<|im_start|>user\n"
+                "Query: \"quy định bảo hành\"\nEnglish keywords:<|im_end|>\n"
+                "<|im_start|>assistant\n"
+                "<think>\n</think>\n"
+                "warranty policy regulations terms<|im_end|>\n"
+                "<|im_start|>user\n"
+                "Query: \"kỹ năng ứng viên\"\nEnglish keywords:<|im_end|>\n"
+                "<|im_start|>assistant\n"
+                "<think>\n</think>\n"
+                "candidate technical skills qualifications<|im_end|>\n"
+                f"<|im_start|>user\nQuery: \"{query}\"\nEnglish keywords:<|im_end|>\n"
+                "<|im_start|>assistant\n<think>\n</think>\n"
+            )
+            raw = mlx_lm.generate(model, tokenizer, prompt=prompt, max_tokens=25, verbose=False)
+            if "</think>" in raw:
+                raw = raw.split("</think>")[-1]
+            cleaned = re.sub(r'["\']', '', raw.strip()).replace("\n", " ")
+            return cleaned.strip()
+            
+        elif _backend == "transformers":
+            import torch
+            model, tokenizer = llm
+            prompt = (
+                f"<|im_start|>system\nYou are an AI query translator. Convert search queries into 3-5 English keywords for vector retrieval. Output ONLY English words.<|im_end|>\n"
+                f"<|im_start|>user\nQuery: \"{query}\"\nEnglish keywords:<|im_end|>\n"
+                f"<|im_start|>assistant\n"
+            )
+            device = next(model.parameters()).device
+            inputs = tokenizer(prompt, return_tensors="pt").to(device)
+            with torch.no_grad():
+                gen_out = model.generate(
+                    **inputs,
+                    max_new_tokens=25,
+                    temperature=0.1,
+                    do_sample=False,
+                    pad_token_id=tokenizer.eos_token_id
+                )
+            generated_ids = gen_out[0][inputs["input_ids"].shape[1]:]
+            raw = tokenizer.decode(generated_ids, skip_special_tokens=True)
+            cleaned = re.sub(r'["\']', '', raw.strip()).replace("\n", " ")
+            return cleaned.strip()
+
+        elif _backend == "llama_cpp":
+            prompt = (
+                f"System: You are an AI query translator. Translate query to 3-5 English keywords.\n"
+                f"User: Translate to English: \"{query}\"\n"
+                f"Assistant: "
+            )
+            res = llm(prompt, max_tokens=25, stop=["\n", "User:", "<|im_end|>"], temperature=0.1)
+            cleaned = re.sub(r'["\']', '', res["choices"][0]["text"].strip()).replace("\n", " ")
+            return cleaned.strip()
+            
+        elif _backend == "ctransformers":
+            prompt = f"System: Translate to English keywords.\nUser: {query}\nAssistant: "
+            raw = llm(prompt, max_new_tokens=25, temperature=0.1).strip().replace("\n", " ")
+            cleaned = re.sub(r'["\']', '', raw)
+            return cleaned.strip()
+            
+    except Exception as e:
+        logger.warning(f"llm_translate_keywords failed: {e}")
+        return ""
+    return ""
+

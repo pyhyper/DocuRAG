@@ -71,6 +71,27 @@ class ModelBrowserTests(unittest.TestCase):
         with patch.dict(os.environ, {'LOCAL_MODEL_PATH': str(self.model)}):
             self.assertEqual(browse_models()['path'], str(self.root))
 
+    def test_lists_safetensors_files(self):
+        st_file = self.root / 'weights.safetensors'
+        st_file.touch()
+        data = browse_models(str(self.root))
+        names = [entry['name'] for entry in data['entries']]
+        self.assertIn('weights.safetensors', names)
+
+    @patch('subprocess.Popen')
+    def test_open_in_explorer(self, mock_popen):
+        from app.llm.browser import open_in_explorer
+        res = open_in_explorer(str(self.root))
+        self.assertEqual(res, str(self.root))
+        mock_popen.assert_called_once()
+
+    @patch('subprocess.run')
+    def test_pick_native_model(self, mock_run):
+        from app.llm.browser import pick_native_model
+        mock_run.return_value.stdout = "/path/to/model.safetensors\n"
+        res = pick_native_model("file")
+        self.assertEqual(res, "/path/to/model.safetensors")
+
 
 if __name__ == '__main__':
     unittest.main()

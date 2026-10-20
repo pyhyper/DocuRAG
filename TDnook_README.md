@@ -66,8 +66,9 @@ Vector Database
 ### RAG / AI
 
 - Google Gemini API
-- Embedding Model
-- LangChain *(optional)*
+- Local LLM In-Process (mlx-lm & llama-cpp-python)
+- Embedding Model (SentenceTransformers)
+- Dual RAG Engines: Native RAG & LangGraph Agentic Workflow
 
 ### Vector Database
 
