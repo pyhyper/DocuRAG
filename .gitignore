@@ -46,15 +46,24 @@ TDSpeLi/
 *.safetensors
 *.ckpt
 
+# Local Models Directory
+models/*
+!models/.gitkeep
+
 # Local Database & User Documents
-data/vector_db/
-data/chroma_db/
-data/easyocr_models/
+data/vector_db/*
+!data/vector_db/.gitkeep
+data/chroma_db/*
+!data/chroma_db/.gitkeep
+data/easyocr_models/*
+!data/easyocr_models/.gitkeep
 data/documents/*
 !data/documents/.gitkeep
 !data/documents/sample_document.txt
-data/uploaded_docs/
-data/temp_user_uploads/
+data/uploaded_docs/*
+!data/uploaded_docs/.gitkeep
+data/temp_user_uploads/*
+!data/temp_user_uploads/.gitkeep
 .cv_backup/
 
 # Sensitive & Personal Documents (CV, Resumes, etc.)
